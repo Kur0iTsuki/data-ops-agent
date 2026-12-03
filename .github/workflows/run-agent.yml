@@ -2,6 +2,16 @@ name: Run Data Ops Agent on Kaggle Sample
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "app/**"
+      - "scripts/**"
+      - "requirements.txt"
+      - "Dockerfile"
+      - "docker-compose.yml"
+      - ".github/workflows/run-agent.yml"
 
 permissions:
   contents: read
@@ -23,5 +33,15 @@ jobs:
         env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: python scripts/download_kaggle.py
-      - name: Investigate one public dataset sample
+      - name: Start the API
+        run: |
+          nohup uvicorn app.main:app --host 127.0.0.1 --port 8000 >/tmp/data-ops-agent.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8000/health >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          exit 1
+      - name: Investigate a Kaggle sample through the API
         run: python scripts/run_public_sample.py
