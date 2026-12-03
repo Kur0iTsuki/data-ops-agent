@@ -18,13 +18,16 @@ def _choose_column(columns: list[str], explicit: str | None, candidates: tuple[s
         if candidate in by_normalized:
             return by_normalized[candidate]
     keywords = ("log", "error", "failure", "traceback", "message", "description")
-    return next((column for normalized, column in by_normalized.items() if any(word in normalized for word in keywords)), None)
+    return next(
+        (column for normalized, column in by_normalized.items() if any(word in normalized for word in keywords)),
+        None,
+    )
 
 
 def load_dataset() -> tuple[pd.DataFrame | None, str | None]:
-    """Load a user-downloaded Kaggle CSV; returns (frame, selected file)."""
+    """Load a Kaggle CSV; returns (frame, selected file)."""
     requested = Path(DATA_PATH) if DATA_PATH else None
-    candidates = [requested] if requested and requested.is_file() else sorted(RAW_DIR.glob("*.csv"))
+    candidates = [requested] if requested and requested.is_file() else sorted(RAW_DIR.rglob("*.csv"))
     if not candidates:
         return None, None
     path = candidates[0]
