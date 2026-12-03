@@ -8,6 +8,7 @@ from urllib.request import Request, urlopen
 from app.data import dataset_profile, load_dataset
 
 API_URL = os.getenv("AGENT_API_URL", "http://127.0.0.1:8000")
+FAILURE_STATUSES = {"failed", "failure", "error"}
 
 
 def main() -> None:
@@ -20,15 +21,29 @@ def main() -> None:
     if not log_column:
         raise SystemExit(f"No log-text field detected in dataset columns: {profile['columns']}")
 
-    usable = frame[log_column].dropna().astype(str)
+    usable = frame[log_column].fillna("").astype(str)
     usable = usable[usable.str.strip().ne("")]
     if usable.empty:
         raise SystemExit(f"The detected field {log_column!r} contains no non-empty values.")
 
-    # Use the downloaded Kaggle row as input, calling the running FastAPI service.
+    # Prefer a failed run so the smoke workflow tests diagnosis, not only data loading.
+    row = None
+    if "status" in frame.columns:
+        failed = frame.loc[frame["status"].fillna("").astype(str).str.strip().str.lower().isin(FAILURE_STATUSES)]
+        if not failed.empty and str(failed.iloc[0][log_column]).strip():
+            row = failed.iloc[0]
+    if row is None:
+        row = frame.loc[usable.index[0]]
+
+    fields = ("status", "stage_name", "job_name", "task_name", log_column, "environment", "branch")
+    log_text = " | ".join(
+        f"{field}={row[field]}" for field in fields
+        if field in frame.columns and str(row[field]).strip() and str(row[field]).lower() != "nan"
+    )
+
     payload = json.dumps({
-        "query": "Investigate one historical pipeline failure from the Kaggle dataset",
-        "log_text": usable.iloc[0],
+        "query": "Investigate this failed historical CI/CD pipeline execution",
+        "log_text": log_text,
     }).encode("utf-8")
     request = Request(
         f"{API_URL}/agent/investigate",
@@ -44,12 +59,13 @@ def main() -> None:
         "",
         f"- Dataset rows loaded: {profile['rows']}",
         f"- Log field detected: `{log_column}`",
+        f"- Sample status: `{str(row.get('status', 'unknown'))}`",
         f"- Category: `{result['category']}`",
         f"- Confidence: `{result['summary'].rsplit(' ', 1)[-1].rstrip('.')}`",
         f"- Similar historical rows retrieved: {len(result['similar_incidents'])}",
         f"- Recommendation: {result['recommendation']}",
         "",
-        "The API was called with a public Kaggle sample. Raw log text was not added to the summary.",
+        "The API analyzed one Kaggle sample. Raw log text was not added to the summary.",
     ]
     with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf-8") as output:
         output.write("\n".join(lines) + "\n")
