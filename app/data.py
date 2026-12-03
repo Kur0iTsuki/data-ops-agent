@@ -17,7 +17,8 @@ def _choose_column(columns: list[str], explicit: str | None, candidates: tuple[s
     for candidate in candidates:
         if candidate in by_normalized:
             return by_normalized[candidate]
-    return None
+    keywords = ("log", "error", "failure", "traceback", "message", "description")
+    return next((column for normalized, column in by_normalized.items() if any(word in normalized for word in keywords)), None)
 
 
 def load_dataset() -> tuple[pd.DataFrame | None, str | None]:
@@ -39,7 +40,7 @@ def dataset_profile(frame: pd.DataFrame | None, path: str | None) -> dict[str, A
     columns = [str(c) for c in frame.columns]
     log_column = _choose_column(
         columns, os.getenv("LOG_COLUMN"),
-        ("log", "logs", "log_message", "error_message", "failure_message", "message", "error", "text", "traceback", "description"),
+        ("log", "logs", "log_message", "error_log", "error_logs", "failure_log", "build_log", "log_text", "log_content", "error_message", "failure_message", "message", "error", "text", "traceback", "description"),
     )
     label_column = _choose_column(
         columns, os.getenv("LABEL_COLUMN"),
