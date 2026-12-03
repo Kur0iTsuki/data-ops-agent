@@ -1,0 +1,46 @@
+name: Run Data Ops Agent with GitHub Copilot
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  copilot-requests: write
+
+jobs:
+  investigate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v6
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Install GitHub Copilot CLI
+        run: npm install --global @github/copilot
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install project dependencies
+        run: pip install -r requirements.txt
+      - name: Download public Kaggle dataset
+        run: python scripts/download_kaggle.py
+      - name: Start API with GitHub Copilot mode
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          LLM_MODE: copilot
+        run: |
+          nohup uvicorn app.main:app --host 127.0.0.1 --port 8000 >/tmp/data-ops-agent.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8000/health >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/data-ops-agent.log
+          exit 1
+      - name: Investigate one failed Kaggle record with the LLM agent
+        run: python scripts/run_public_sample.py

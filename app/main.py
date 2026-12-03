@@ -6,7 +6,7 @@ from typing import Any
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-from app.agent import investigate
+from app.agent import CopilotUnavailable, investigate
 from app.data import dataset_profile, load_dataset
 
 
@@ -31,8 +31,11 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title="Data Ops Agent",
-    description="Investigate CI/CD failures with retrieved Kaggle log evidence and human-reviewed recommendations.",
-    version="0.1.0",
+    description="Investigate CI/CD failures using Kaggle retrieval and GitHub Copilot analysis. Recommendations require human review; the agent cannot execute recovery actions.",
+    version="0.2.0",
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
     lifespan=lifespan,
 )
 
@@ -50,5 +53,10 @@ def data_summary() -> dict[str, Any]:
 @app.post("/agent/investigate")
 def investigate_pipeline(request: InvestigationRequest) -> dict[str, Any]:
     if state.get("load_error"):
-        raise HTTPException(status_code=500, detail=state["load_error"])
-    return investigate(state["frame"], state["profile"], request.query, request.log_text)
+        raise HTTPException(status_code=500, detail="The dataset could not be loaded.")
+    try:
+        return investigate(state["frame"], state["profile"], request.query, request.log_text)
+    except CopilotUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=500, detail="The agent configuration is invalid.") from exc
