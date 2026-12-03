@@ -4,25 +4,26 @@ from pathlib import Path
 
 import kagglehub
 
-HANDLE = "mirzayasirabdullah07/cicd-pipeline-failure-logs-dataset-for-aiops"
+HANDLE = "rahuljangir78/ai-driven-cicd-pipeline-logs-dataset"
 OUTPUT = Path("data/raw")
 
 
 def main() -> None:
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    print(f"Downloading Kaggle dataset {HANDLE!r} to {OUTPUT} ...")
+    print(f"Downloading public Kaggle dataset {HANDLE!r} to {OUTPUT} ...")
     try:
         location = kagglehub.dataset_download(HANDLE, output_dir=str(OUTPUT))
     except Exception as exc:
         raise SystemExit(
-            "Kaggle download failed. Confirm dataset access/terms and configure KaggleHub "
-            "authentication as documented at https://github.com/Kaggle/kagglehub. "
+            "Kaggle's public download failed. This dataset page is public and is listed "
+            "under Apache 2.0; if Kaggle changes its access or consent requirements, "
+            "the workflow will stop here. No API token is configured. "
             f"Details: {exc}"
         ) from exc
     print(f"Dataset files are available at: {location}")
     csvs = list(OUTPUT.rglob("*.csv"))
     if not csvs:
-        print("No CSV was found automatically; place a CSV in data/raw or set DATA_PATH.")
+        raise SystemExit("The Kaggle download completed but contained no CSV files.")
 
 
 if __name__ == "__main__":
