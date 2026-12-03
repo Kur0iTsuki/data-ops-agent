@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.kaggle/
+data/raw/*
+!data/raw/.gitkeep
+data/processed/
+.pytest_cache/
+.DS_Store
