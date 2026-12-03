@@ -8,6 +8,7 @@ A small, practical data-operations agent that investigates CI/CD pipeline failur
 - Inspects the available columns and failure examples rather than assuming a fixed CSV schema.
 - Uses a small tool-using agent to retrieve similar incidents and classify common failure patterns.
 - Serves investigations and dataset status through a FastAPI service.
+- Can run a sample investigation on GitHub Actions using the Kaggle data.
 - Requires a human to approve any operational action; this initial version only produces recommendations.
 
 This is an analysis aid, not a production incident responder. Kaggle data is historical dataset material and does not provide live access to any organization's pipelines.
@@ -18,7 +19,22 @@ Source: [CI/CD Pipeline Failure Logs Dataset for AIOps](https://www.kaggle.com/d
 
 The dataset is hosted and licensed by its Kaggle publisher. Review the dataset page and comply with its current terms and license before downloading or redistributing it. The data is not committed to this repository.
 
-### Download
+### Run the agent on GitHub
+
+No local installation is needed for a sample run:
+
+1. Open the repository's **Actions** tab.
+2. Select **Run Data Ops Agent on Kaggle Sample**.
+3. Click **Run workflow**.
+4. Open the completed run and view its **Summary** for the detected failure category, recommendation, and number of similar incidents retrieved.
+
+The workflow runs on a temporary GitHub-hosted runner and analyzes one row from the public Kaggle dataset. It does not accept pasted logs and it does not publish raw log text in the summary. The runner shuts down after the job finishes; this does not host a continuously available API.
+
+Before running, make sure you can access the dataset and have accepted any terms on Kaggle. If Kaggle requires authentication, add a repository Actions secret named `KAGGLE_API_TOKEN` with your Kaggle token under **Settings → Secrets and variables → Actions**. Never commit the token to the repository.
+
+### Download locally
+
+To download the dataset on your own machine:
 
 1. Sign in to Kaggle and ensure you can access the dataset and accept any displayed terms.
 2. Configure Kaggle authentication as described by [KaggleHub](https://github.com/Kaggle/kagglehub). Keep tokens out of source control.
@@ -77,8 +93,10 @@ The dataset schema is discovered from the CSV. If the log text is in a column wi
 - `app/data.py` — CSV discovery and schema-tolerant loading.
 - `app/main.py` — API.
 - `scripts/download_kaggle.py` — KaggleHub download.
+- `scripts/run_public_sample.py` — sanitized sample analysis for GitHub Actions.
 - `Dockerfile`, `docker-compose.yml` — container deployment.
 - `.github/workflows/ci.yml` — dependency and syntax checks on pushes and pull requests.
+- `.github/workflows/run-agent.yml` — manually started Kaggle sample run.
 
 ## Attribution
 
