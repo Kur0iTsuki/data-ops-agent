@@ -15,6 +15,7 @@ PATTERNS: list[tuple[str, tuple[str, ...], str]] = [
     ("credentials_or_permissions", ("permission denied", "unauthorized", "forbidden", "access denied", "invalid token", "401", "403"), "Verify the secret or identity and its minimum required permissions; do not print or paste credentials into logs."),
     ("network_or_service", ("connection refused", "connection reset", "service unavailable", "503", "dns", "network is unreachable"), "Check dependency service health and network/DNS configuration, then rerun only after availability is confirmed."),
     ("schema_or_data_quality", ("schema mismatch", "missing column", "null value", "duplicate key", "constraint violation", "invalid schema"), "Compare the incoming schema and data-quality constraints with the last successful run before changing the transformation."),
+    ("pipeline_execution_failure", ("task execution failed", "pipeline failed", "workflow failed", "job failed"), "Inspect the earliest failing stage and its detailed runner logs, then compare the failing commit with the last successful run."),
 ]
 
 
