@@ -2,8 +2,14 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from pathlib import Path
 from urllib.request import Request, urlopen
+
+# Running a file from scripts/ puts that folder first on sys.path. Add the repo
+# root so the smoke script can import the app package in GitHub Actions.
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PROJECT_ROOT))
 
 from app.data import dataset_profile, load_dataset
 
